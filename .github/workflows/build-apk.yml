@@ -1,0 +1,52 @@
+name: APK Oluştur (Riyâzü's-Sâlihîn)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v5
+
+      - name: ZIP varsa otomatik çıkar
+        run: |
+          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Bulunan ZIP: $ZIP_FILE"
+            rm -rf build_src
+            mkdir -p build_src
+            unzip -qo "$ZIP_FILE" -d build_src
+            echo "BUILD_DIR=build_src" >> $GITHUB_ENV
+          else
+            echo "BUILD_DIR=." >> $GITHUB_ENV
+          fi
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK derle
+        working-directory: ${{ env.BUILD_DIR }}
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK dosyasını hazırla
+        run: cp "${{ env.BUILD_DIR }}/app/build/outputs/apk/debug/app-debug.apk" RiyazusSalihin.apk
+
+      - name: APK dosyasını indirilebilir yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiyazusSalihin-APK
+          path: RiyazusSalihin.apk
+          retention-days: 30
